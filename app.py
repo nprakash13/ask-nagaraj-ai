@@ -6,7 +6,7 @@ from pypdf import PdfReader
 
 st.set_page_config(page_title="Ask Nagaraj's AI Assistant", page_icon="🤖")
 st.title("Ask Nagaraj's AI Resume Assistant")
-st.caption("Ask me anything about Nagaraj Prakash's experience in Digitalization, Industrial AI, Automation, or project management.")
+st.caption("Ask me anything about Nagaraj Prakash's experience in Digitalization, Green Hydrogen, Industrial AI, or Product Ownership.")
 
 # Initialize Gemini client using the secret stored in Streamlit Cloud
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
@@ -52,17 +52,20 @@ for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
-# Clickable starter prompts
+# Clickable starter prompts in a clean 2x2 grid (so text doesn't get truncated)
+st.markdown("**Quick questions:**")
 starter_prompts = [
-    "Summarize Nagaraj's experience with Digitalization and Product Ownership.",
-    "What is the Load Balancer project?",
-    "What is Nagaraj's educational background?",
+    "Tell me about the Load Balancer software.",
+    "What was his impact with Cell Administrator?",
+    "How does he handle ISO audits and AI workshops?",
+    "What is his notice period, work permit & languages?",
 ]
 
-cols = st.columns(len(starter_prompts))
 selected_prompt = None
+col1, col2 = st.columns(2)
 for i, prompt in enumerate(starter_prompts):
-    if cols[i].button(prompt):
+    target_col = col1 if i % 2 == 0 else col2
+    if target_col.button(prompt, use_container_width=True):
         selected_prompt = prompt
 
 user_input = st.chat_input("Ask a question about Nagaraj...") or selected_prompt
@@ -79,10 +82,3 @@ if user_input:
                 contents=user_input,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
-                ),
-            )
-            answer = response.text
-        except Exception as e:
-            answer = f"Sorry, I ran into a temporary error: {e}"
-        st.markdown(answer)
-    st.session_state.messages.append({"role": "assistant", "content": answer})
