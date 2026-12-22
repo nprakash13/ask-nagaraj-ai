@@ -82,3 +82,10 @@ if user_input:
                 contents=user_input,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
+                ),
+            )
+            answer = response.text
+        except Exception as e:
+            answer = f"Sorry, I ran into a temporary error: {e}"
+        st.markdown(answer)
+    st.session_state.messages.append({"role": "assistant", "content": answer})
