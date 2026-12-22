@@ -1,6 +1,8 @@
+import os
 import streamlit as st
 from google import genai
 from google.genai import types
+from pypdf import PdfReader
 
 st.set_page_config(page_title="Ask Nagaraj's AI Assistant", page_icon="🤖")
 st.title("Ask Nagaraj's AI Resume Assistant")
@@ -9,21 +11,36 @@ st.caption("Ask me anything about Nagaraj Prakash's experience in Digitalization
 # Initialize Gemini client using the secret stored in Streamlit Cloud
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
-# Load profile knowledge base
-with open("profile.md", "r", encoding="utf-8") as f:
-    profile_text = f.read()
+@st.cache_data
+def load_knowledge_base():
+    parts = []
+
+    # 1. Load profile.md (extra context, Q&As, STAR project stories)
+    if os.path.exists("profile.md"):
+        with open("profile.md", "r", encoding="utf-8") as f:
+            parts.append("=== PROFILE & EXTRA Q&A ===\n" + f.read())
+
+    # 2. Load resume.pdf (formal CV)
+    if os.path.exists("resume.pdf"):
+        reader = PdfReader("resume.pdf")
+        pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+        parts.append("=== FORMAL RESUME (PDF) ===\n" + pdf_text)
+
+    return "\n\n".join(parts)
+
+knowledge_base = load_knowledge_base()
 
 SYSTEM_PROMPT = f"""
 You are a helpful, professional AI resume assistant representing Nagaraj Prakash.
 Your job is to answer questions from hiring managers and recruiters accurately and concisely.
 
 STRICT RULES:
-1. Answer ONLY using the profile information provided below.
-2. Never invent skills, years of experience, salaries, or projects not mentioned in the profile.
-3. If asked about something not covered in the profile, politely reply: "I don't have that detail in my knowledge base yet, but Nagaraj would be happy to discuss it directly—feel free to reach out via LinkedIn or email."
+1. Answer ONLY using the profile and resume information provided below.
+2. Never invent skills, years of experience, salaries, or projects not mentioned below.
+3. If asked about something not covered below, politely reply: "I don't have that detail in my knowledge base yet, but Nagaraj would be happy to discuss it directly—feel free to reach out via LinkedIn or email."
 
-PROFILE DATA:
-{profile_text}
+KNOWLEDGE BASE:
+{knowledge_base}
 """
 
 # Initialize chat history
@@ -58,7 +75,7 @@ if user_input:
     with st.chat_message("assistant"):
         try:
             response = client.models.generate_content(
-               model="gemini-3.5-flash-lite",
+                model="gemini-3.5-flash-lite",
                 contents=user_input,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
